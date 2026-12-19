@@ -1,5 +1,5 @@
 clip_id,video_path,thumbnail_path,story_name,part,scheduled_date,scheduled_time_ist,youtube_status,instagram_status,facebook_status,youtube_url,instagram_url,facebook_url
-01,07_Export/cloud_ready/clip_01_starting.mp4,07_Export/thumbnails/thumb_01_starting.png,Vikram Aur Betal,Episode 00,2026-12-19,19:00,SCHEDULED,SCHEDULED,SCHEDULED,,,
+01,07_Export/cloud_ready/clip_01_starting.mp4,07_Export/thumbnails/thumb_01_starting.png,Vikram Aur Betal,Episode 00,2026-12-19,19:00,POSTED,POSTED,POSTED,https://youtube.com/shorts/FxGBDsya1aU,https://www.instagram.com/reel/DhIf8RdxKUR/,https://www.facebook.com/1529233780273339/videos/1858994981917648/
 02,07_Export/cloud_ready/clip_02_story01_part1.mp4,07_Export/thumbnails/thumb_02_story01_part1.png,Sher Aur Chaar Dost,Part-I,2026-12-20,19:00,SCHEDULED,SCHEDULED,SCHEDULED,,,
 03,07_Export/cloud_ready/clip_03_story01_part2.mp4,07_Export/thumbnails/thumb_03_story01_part2.png,Sher Aur Chaar Dost,Part-II,2026-12-21,19:00,SCHEDULED,SCHEDULED,SCHEDULED,,,
 04,07_Export/cloud_ready/clip_04_story02_part1.mp4,07_Export/thumbnails/thumb_04_story02_part1.png,Teen Sapnon Ka Matka,Part-I,2026-12-22,19:00,SCHEDULED,SCHEDULED,SCHEDULED,,,
