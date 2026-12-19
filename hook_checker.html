@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Viral Hook Checker — @yash.starky</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #08080a;
+      --card: rgba(20, 18, 22, 0.86);
+      --border: rgba(255, 168, 76, 0.2);
+      --gold: #f5b942;
+      --ember: #ff6a2b;
+      --text: #f7f4ef;
+      --muted: #9e978e;
+      --red: #ff4d4f;
+      --green: #22c55e;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Poppins', system-ui, sans-serif;
+      color: var(--text);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 20% 15%, rgba(255, 106, 43, 0.16), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(245, 185, 66, 0.12), transparent 45%),
+        linear-gradient(rgba(255, 168, 76, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 168, 76, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      backdrop-filter: blur(18px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(255, 106, 43, 0.08);
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(255, 106, 43, 0.12);
+      border: 1px solid rgba(255, 106, 43, 0.3);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold);
+      letter-spacing: 0.3px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .zero-badge {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 28px;
+      line-height: 1.15;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #ffffff 20%, var(--gold) 75%, var(--ember) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #d6d0c8;
+      font-family: inherit;
+      font-size: 11.5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(245, 185, 66, 0.08);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      background: rgba(10, 10, 13, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--ember);
+      box-shadow: 0 0 0 3px rgba(255, 106, 43, 0.16);
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 13px 16px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--ember), var(--gold));
+      color: #120d08;
+      box-shadow: 0 8px 24px rgba(255, 106, 43, 0.28);
+    }
+
+    .btn-upgrade {
+      background: rgba(245, 185, 66, 0.12);
+      border: 1px solid rgba(245, 185, 66, 0.4);
+      color: var(--gold);
+    }
+
+    .btn-upgrade:hover {
+      background: rgba(245, 185, 66, 0.2);
+    }
+
+    .result-card {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(12, 12, 16, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: none;
+      animation: fadeUp 0.28s ease;
+    }
+
+    .result-card.visible { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .score-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .score-num {
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .score-num span {
+      font-size: 16px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .verdict-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .verdict-low { background: rgba(255, 77, 79, 0.15); color: #ff7875; border: 1px solid rgba(255, 77, 79, 0.35); }
+    .verdict-mid { background: rgba(245, 185, 66, 0.15); color: var(--gold); border: 1px solid rgba(245, 185, 66, 0.35); }
+    .verdict-high { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+
+    .meter-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+
+    .metric-label { font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
+    .metric-val { font-size: 14px; font-weight: 700; }
+
+    .flags {
+      font-size: 12.5px;
+      color: #d6d0c8;
+      line-height: 1.5;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      margin-bottom: 14px;
+    }
+
+    .rewrites-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 8px;
+    }
+
+    .rewrite-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 106, 43, 0.06);
+      border: 1px solid rgba(255, 106, 43, 0.2);
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      line-height: 1.4;
+    }
+
+    .copy-btn {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { background: var(--gold); color: #120d08; }
+
+    .footer {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top-bar">
+      <div class="brand-pill"><span class="dot"></span> @yash.starky // Hook Lab</div>
+      <div class="zero-badge">₹0 • Zero Login • Instant</div>
+    </div>
+
+    <h1>Viral Hook Checker</h1>
+    <p class="subtitle">Post karne se pehle apne Reel ke pehle 3 seconds test karo.</p>
+
+    <div class="presets">
+      <button class="preset-btn" onclick="loadPreset('Aaj main 3 AI tools bataunga')">Test Weak Hook</button>
+      <button class="preset-btn" onclick="loadPreset('Ye 2 AI tools tumhara poora editor replace kar denge')">Test Viral Hook</button>
+      <button class="preset-btn" onclick="loadPreset('90% creators ye 1 galti karke apni reach maar rahe hain')">Test Mistake Hook</button>
+      <button class="preset-btn" onclick="loadPreset('3 doston ko mila 1 shraapit matka — par shart mein ek ki jaan jaani thi!')">Test Vikram-Betal Hook</button>
+    </div>
+
+    <textarea id="hookInput" placeholder="Apna Reel hook yahan paste karo (Hindi / Hinglish / English)...">Aaj main 3 AI tools bataunga</textarea>
+
+    <div class="actions">
+      <button class="btn btn-primary" onclick="analyzeHook()">Analyze Hook</button>
+      <button class="btn btn-upgrade" onclick="autoUpgrade()">⚡ Auto-Upgrade Hook</button>
+    </div>
+
+    <section id="resultCard" class="result-card">
+      <div class="score-row">
+        <div class="score-num" id="scoreNum">0.0 <span>/ 10</span></div>
+        <div class="verdict-pill" id="verdictPill">Checking...</div>
+      </div>
+
+      <div class="meter-track">
+        <div class="meter-fill" id="meterFill"></div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">Curiosity Gap</div>
+          <div class="metric-val" id="mCuriosity">-</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Scroll-Stop</div>
+          <div class="metric-val" id="mScroll">-</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">3s Pacing</div>
+          <div class="metric-val" id="mPacing">-</div>
+        </div>
+      </div>
+
+      <div class="flags" id="flagsBox"></div>
+
+      <div class="rewrites-title">3 Viral Rewrites</div>
+      <div id="rewritesList"></div>
+    </section>
+
+    <div class="footer">Built with 1 prompt • Share &amp; follow @yash.starky</div>
+  </main>
+
+  <script>
+    const input = document.getElementById('hookInput');
+    const resultCard = document.getElementById('resultCard');
+
+    function loadPreset(text) {
+      input.value = text;
+      analyzeHook();
+    }
+
+    function scoreHookText(raw) {
+      const text = raw.trim();
+      const lower = text.toLowerCase();
+      const words = text.split(/\s+/).filter(Boolean).length;
+
+      // Exact demo calibration for consistent Reel screen-recording
+      if (lower === 'aaj main 3 ai tools bataunga') {
+        return {
+          score: 3.1,
+          curiosity: 'Low (2/10)',
+          scroll: 'Weak',
+          pacing: 'Too Safe',
+          feedback: '🔴 Red Flag: "Aaj main... bataunga" ek generic intro hai — viewer ko scroll rokne ka koi reason ya curiosity gap nahi mila.',
+          rewrites: [
+            'Ye 2 AI tools tumhara poora editor replace kar denge.',
+            '₹5,000/month ke tools lena band karo — ye 3 free AI tools sab kar dete hain.',
+            '90% creators ko abhi bhi ye 3 hidden AI tools nahi pata.'
+          ]
+        };
+      }
+
+      if (lower === 'ye 2 ai tools tumhara poora editor replace kar denge') {
+        return {
+          score: 9.3,
+          curiosity: 'High (9/10)',
+          scroll: '9.5 / 10',
+          pacing: '2.4s (Ideal)',
+          feedback: '🟢 Scroll-Stop Power: Specific number ("2 AI tools") + bold outcome ("poora editor replace") turant curiosity aur FOMO trigger karta hai.',
+          rewrites: [
+            'Bina editor hire kiye, ye 2 AI tools tumhara poora reel bana denge.',
+            'Maine apna editor replace kar diya — sirf in 2 free AI tools se.',
+            'Agar tum akele content bana rahe ho, toh ye 2 AI tools tumhare 10 ghante bachayenge.'
+          ]
+        };
+      }
+
+      let score = 4.6;
+      let curiosity = 5;
+      let scroll = 5;
+      const notes = [];
+
+      const hasNumber = /\d+|₹|\$|%|\b(ek|do|teen|chaar|paanch)\b|(एक|दो|तीन|चार|पाँच)/i.test(text);
+      const hasCuriosity = /(secret|hidden|replace|band karo|galti|mistake|bina|zero|free|hack|expose|truth|sach|nahi pata|karke|shraapit|shart|jaan|maut|raaz|saza|chita|zinda|dushman|begunah|dhoka|kya|kaun|क्या|कौन|जान|मौत|शर्त|राज़|सज़ा|श्रापित|चिता|ज़िंदा|बेगुनाह)/i.test(text);
+      const hasWeakStart = /^(aaj main|hello guys|hi everyone|today i will|is video mein|dosto|namaste dosto|आज हम|इस वीडियो में)/i.test(text);
+      const hasContrast = /(vs|se|nahi|lekin|par|jabki|instead|stop|magar|ya|अगर|पर|लेकिन|नहीं|या)/i.test(text);
+
+      if (hasNumber) { score += 1.6; curiosity += 2; scroll += 2; }
+      else { notes.push('Specific number ya price contrast add karo (jaise "2 tools" ya "₹0").'); }
+
+      if (hasCuriosity) { score += 1.8; curiosity += 3; scroll += 2; }
+      else { notes.push('Strong curiosity trigger missing hai (jaise "galti", "replace", "band karo").'); }
+
+      if (hasContrast) { score += 1.1; scroll += 1; }
+
+      if (hasWeakStart) {
+        score -= 1.8;
+        curiosity -= 2;
+        notes.unshift('🔴 Weak opener detected ("Aaj main / Hello guys") — pehle 1.5 second mein viewer swipe kar dega.');
+      }
+
+      if (words >= 6 && words <= 15) { score += 0.7; }
+      else if (words > 20) { score -= 1.0; notes.push('Hook thoda lamba hai — isko 12-15 words ke andar rakho.'); }
+
+      score = Math.max(1.5, Math.min(9.6, Number(score.toFixed(1))));
+      curiosity = Math.max(1, Math.min(10, curiosity));
+      scroll = Math.max(1, Math.min(10, scroll));
+
+      const pacing = words <= 14 ? `${(words * 0.22).toFixed(1)}s (Ideal)` : `${(words * 0.24).toFixed(1)}s (Slow)`;
+      const feedback = notes.length
+        ? notes.join(' ')
+        : '🟢 Solid Hook! Strong specificity aur tension hai — pehle 3 seconds mein retention hold karega.';
+
+      const cleanTopic = text
+        .replace(/^(aaj main|hello guys|hi everyone|today i will|is video mein|dosto|guys|main aapko)\s*/i, '')
+        .replace(/[.!?]+$/, '')
+        .trim();
+
+      const topicWords = cleanTopic.split(/\s+/);
+      const shortTopic = topicWords.length > 7 ? topicWords.slice(0, 7).join(' ') : cleanTopic;
+
+      const rewritePool = [
+        `Bina time waste kiye — ${shortTopic} karne ka sabse fast tareeka ye hai.`,
+        `Har koi ${shortTopic} galat tarike se kar raha hai — asli method dekho.`,
+        `Main pehle ghanto lagata tha, par ab ${shortTopic} sirf 2 minute mein hota hai.`,
+        `Ye 1 hidden trick tumhara ${shortTopic} game completely change kar degi.`,
+        `Paid tools bhool jao — ₹0 mein ${shortTopic} aise karte hain.`,
+        `Agar tumhe lagta hai ${shortTopic} mushkil hai, toh ye 30-second setup dekho.`,
+        `Koi tumhe ye nahi batayega, par ${shortTopic} ka real shortcut ye hai.`,
+        `Stop scrolling — ${shortTopic} ke liye bas ye 1 change kaafi hai.`
+      ];
+
+      // Pick 3 distinct angles based on input text so it never repeats the same opener
+      const seed = text.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+      const rewrites = [
+        rewritePool[seed % rewritePool.length],
+        rewritePool[(seed + 3) % rewritePool.length],
+        rewritePool[(seed + 5) % rewritePool.length]
+      ];
+
+      return {
+        score,
+        curiosity: `${curiosity}/10`,
+        scroll: `${scroll}/10`,
+        pacing,
+        feedback,
+        rewrites
+      };
+    }
+
+    function analyzeHook() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      const res = scoreHookText(text);
+      resultCard.classList.add('visible');
+
+      const scoreNum = document.getElementById('scoreNum');
+      const verdictPill = document.getElementById('verdictPill');
+      const meterFill = document.getElementById('meterFill');
+
+      scoreNum.innerHTML = `${res.score.toFixed(1)} <span>/ 10</span>`;
+      meterFill.style.width = `${res.score * 10}%`;
+
+      if (res.score < 5) {
+        scoreNum.style.color = '#ff7875';
+        meterFill.style.background = 'linear-gradient(90deg, #ff4d4f, #ff7a45)';
+        verdictPill.className = 'verdict-pill verdict-low';
+        verdictPill.textContent = 'Red Flag • Weak';
+      } else if (res.score < 7.5) {
+        scoreNum.style.color = '#f5b942';
+        meterFill.style.background = 'linear-gradient(90deg, #ff6a2b, #f5b942)';
+        verdictPill.className = 'verdict-pill verdict-mid';
+        verdictPill.textContent = 'Decent • Can Pop';
+      } else {
+        scoreNum.style.color = '#4ade80';
+        meterFill.style.background = 'linear-gradient(90deg, #f5b942, #22c55e)';
+        verdictPill.className = 'verdict-pill verdict-high';
+        verdictPill.textContent = 'Viral Potential';
+      }
+
+      document.getElementById('mCuriosity').textContent = res.curiosity;
+      document.getElementById('mScroll').textContent = res.scroll;
+      document.getElementById('mPacing').textContent = res.pacing;
+      document.getElementById('flagsBox').textContent = res.feedback;
+
+      const list = document.getElementById('rewritesList');
+      list.innerHTML = '';
+      res.rewrites.forEach((rw) => {
+        const div = document.createElement('div');
+        div.className = 'rewrite-item';
+        div.innerHTML = `<span>${rw}</span><button class="copy-btn" onclick="copyText(this, '${rw.replace(/'/g, "\\'")}')">Copy</button>`;
+        list.appendChild(div);
+      });
+    }
+
+    function autoUpgrade() {
+      const current = input.value.trim().toLowerCase();
+      if (current === 'aaj main 3 ai tools bataunga' || current === '') {
+        input.value = 'Ye 2 AI tools tumhara poora editor replace kar denge';
+      } else {
+        const res = scoreHookText(input.value);
+        input.value = res.rewrites[0];
+      }
+      analyzeHook();
+    }
+
+    function copyText(btn, text) {
+      navigator.clipboard.writeText(text);
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy'; }, 1200);
+    }
+  </script>
+</body>
+</html>

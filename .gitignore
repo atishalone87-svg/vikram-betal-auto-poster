@@ -1,0 +1,27 @@
+__pycache__/
+*.pyc
+.env
+05_Audio/*.wav
+05_Audio/Story_*/*.wav
+06_Edit/shadow_puppet/node_modules/
+06_Edit/shadow_puppet/debug/
+07_Export/R16_*.mp4
+07_Export/_logs/
+07_Export/**/qa_frames/
+*.log
+
+client_secrets.json
+youtube_token.json
+token.json
+
+# Exclude >100MB local source assets; GitHub uses 07_Export/cloud_ready/
+05_Audio/
+06_Edit/
+Reference style/
+07_Export/00_Starting/
+07_Export/Story_01/
+07_Export/Story_02/
+07_Export/Story_03/
+07_Export/Colorful_Styles/
+07_Export/2026-12-08/
+07_Export/test_run/
