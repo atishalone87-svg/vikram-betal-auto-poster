@@ -1,0 +1,50 @@
+name: Vikram Betal Auto Post
+on:
+  schedule:
+    - cron: '30 13 * * *'
+    - cron: '0 14 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force post next scheduled video immediately'
+        required: false
+        default: 'false'
+permissions:
+  contents: write
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          pip install google-api-python-client google-auth-oauthlib requests python-dotenv
+      - name: Restore secrets
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          CLIENT_SECRETS_JSON: ${{ secrets.CLIENT_SECRETS_JSON }}
+          YOUTUBE_TOKEN_JSON: ${{ secrets.YOUTUBE_TOKEN_JSON }}
+        run: |
+          printf '%s' "$ENV_FILE" > .env
+          printf '%s' "$CLIENT_SECRETS_JSON" > client_secrets.json
+          printf '%s' "$YOUTUBE_TOKEN_JSON" > youtube_token.json
+      - name: Post next pending video
+        run: |
+          if [ "${{ github.event.inputs.force }}" = "true" ]; then
+            python post_one_cloud.py --force
+          else
+            python post_one_cloud.py
+          fi
+      - name: Save posting status
+        if: always()
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add status.csv POSTING_STATUS.md 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            git commit -m "Auto-update Vikram Betal posting status [skip ci]"
+            git push
+          fi
