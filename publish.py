@@ -22,6 +22,8 @@ YOUTUBE_SCOPES = [
     "https://www.googleapis.com/auth/youtube.readonly",
 ]
 
+BLOCKED_KIDS_CHANNEL_IDS = {"UCM2pd_tLiM4HAQ_FTxgJlMA"}  # Kuku Rhymes & Story Hindi
+
 
 def robust_json_load(raw_input):
     if not raw_input:
@@ -118,6 +120,28 @@ def upload_youtube_short(video_path: Path, title: str, description: str, tags: l
     from googleapiclient.http import MediaFileUpload
 
     yt = get_youtube_service()
+    # Channel Safety Guard: never upload Vikram-Betal onto Kuku Rhymes / Kids channels
+    ch_resp = yt.channels().list(mine=True, part="snippet,contentDetails").execute()
+    ch_items = ch_resp.get("items", [])
+    if not ch_items:
+        raise RuntimeError("No active YouTube channel found on authorized account.")
+    ch = ch_items[0]
+    ch_id = ch["id"]
+    ch_title = ch["snippet"].get("title", "")
+    allow_override = os.getenv("ALLOW_CHANNEL_ID", "").strip()
+    if ch_id in BLOCKED_KIDS_CHANNEL_IDS and allow_override != ch_id:
+        raise RuntimeError(
+            f"BLOCKED (Channel Mismatch): Connected channel '{ch_title}' ({ch_id}) is reserved for Kids/Rhymes. "
+            "Connect the dedicated 'Twist in Kahani' channel via auth_youtube.py first."
+        )
+
+    # Duplicate Upload Guard: check recent 50 uploads on the target channel
+    uploads_pl = ch["contentDetails"]["relatedPlaylists"]["uploads"]
+    pl_items = yt.playlistItems().list(playlistId=uploads_pl, part="snippet", maxResults=50).execute()
+    existing_titles = {it["snippet"]["title"].strip().lower() for it in pl_items.get("items", [])}
+    if title[:100].strip().lower() in existing_titles:
+        raise RuntimeError(f"BLOCKED (Duplicate Title): '{title}' already exists on channel '{ch_title}'.")
+
     body = {
         "snippet": {
             "title": title[:100],
@@ -211,23 +235,57 @@ def upload_instagram_reel(video_url: str, caption: str, cover_url: str = None):
 
 
 def upload_facebook_video(video_path: Path, description: str, thumb_path: Path = None):
+    """Publish vertical video as a Facebook Reel via Graph API v19.0 /video_reels."""
     token = os.getenv("IG_ACCESS_TOKEN", "")
     fb_id = os.getenv("FB_PAGE_ID", "")
     if not token or not fb_id:
         return {"ok": False, "error": "Missing IG_ACCESS_TOKEN or FB_PAGE_ID"}
 
-    url = f"https://graph-video.facebook.com/v19.0/{fb_id}/videos"
-    with open(video_path, "rb") as vf:
-        files = {"source": (video_path.name, vf, "video/mp4")}
-        data = {"description": description, "access_token": token}
-        res = requests.post(url, data=data, files=files, timeout=180).json()
+    # Step 1: Initialize Reels upload session
+    init_url = f"https://graph.facebook.com/v19.0/{fb_id}/video_reels"
+    init_res = requests.post(
+        init_url,
+        data={"upload_phase": "start", "access_token": token},
+        timeout=30,
+    ).json()
+    if "video_id" not in init_res or "upload_url" not in init_res:
+        return {"ok": False, "error": init_res}
 
-    if "id" not in res:
-        return {"ok": False, "error": res}
+    vid_id = init_res["video_id"]
+    upload_url = init_res["upload_url"]
+    file_bytes = video_path.read_bytes()
 
-    vid_id = res["id"]
-    fb_url = f"https://www.facebook.com/{fb_id}/videos/{vid_id}/"
-    print(f"[Facebook] Published: {fb_url}")
+    # Step 2: Upload binary video payload to rupload endpoint
+    up_res = requests.post(
+        upload_url,
+        headers={
+            "Authorization": f"OAuth {token}",
+            "offset": "0",
+            "file_size": str(len(file_bytes)),
+        },
+        data=file_bytes,
+        timeout=180,
+    ).json()
+    if not up_res.get("success"):
+        return {"ok": False, "error": up_res}
+
+    # Step 3: Publish Reel to Facebook Page
+    fin_res = requests.post(
+        init_url,
+        data={
+            "upload_phase": "finish",
+            "video_id": vid_id,
+            "video_state": "PUBLISHED",
+            "description": description,
+            "access_token": token,
+        },
+        timeout=60,
+    ).json()
+    if not fin_res.get("success") and "id" not in fin_res:
+        return {"ok": False, "error": fin_res}
+
+    fb_url = f"https://www.facebook.com/reel/{vid_id}/"
+    print(f"[Facebook Reel] Published: {fb_url}")
     return {"ok": True, "id": vid_id, "url": fb_url}
 
 

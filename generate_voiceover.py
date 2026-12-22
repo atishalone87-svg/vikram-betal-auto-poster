@@ -473,7 +473,7 @@ def _synthesize_gemini_tts_wav(
                     if model_name != GEMINI_TTS_FALLBACK_MODEL:
                         model_state["model"] = GEMINI_TTS_FALLBACK_MODEL
                         break
-                    time.sleep(16)
+                    time.sleep(5)
                 elif exc.code in (500, 502, 503, 504) and attempt < 2:
                     time.sleep(2 ** attempt)
                 else:
@@ -899,7 +899,7 @@ def generate_voiceover_from_json(
         norm_cmd = [
             "ffmpeg", "-y", "-loglevel", "error",
             "-i", str(raw_out),
-            "-af", "loudnorm=I=-14:TP=-1.5:LRA=8",
+            "-af", "loudnorm=I=-16:TP=-1.5:LRA=6",
             "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS),
             "-c:a", "libmp3lame", "-b:a", "192k",
             str(output_mp3),

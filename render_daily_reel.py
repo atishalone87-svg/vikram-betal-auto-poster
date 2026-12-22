@@ -33,7 +33,7 @@ EDIT_DIR = HERE / "06_Edit" / "shadow_puppet"
 EXPORT_DIR = HERE / "07_Export"
 
 
-def _split_caption_chunks(text: str, start_s: float, end_s: float, max_words: int = 6) -> list[list[Any]]:
+def _split_caption_chunks(text: str, start_s: float, end_s: float, max_words: int = 4) -> list[list[Any]]:
     """Split a long caption line into proportional timed chunks for crisp 1080x1920 display."""
     words = text.strip().split()
     if not words:
@@ -231,7 +231,7 @@ def render_and_mux(
             "[1:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=1.0[vo];"
             "[2:a]aformat=sample_rates=48000:channel_layouts=stereo,volume=0.07[fx];"
             "[vo][fx]amix=inputs=2:duration=first:dropout_transition=2:normalize=0,"
-            "loudnorm=I=-14:TP=-1.5:LRA=8[aout]"
+            "loudnorm=I=-16:TP=-1.5:LRA=6[aout]"
         )
         ff_cmd = [
             "ffmpeg", "-y", "-loglevel", "warning",
@@ -252,7 +252,7 @@ def render_and_mux(
             "ffmpeg", "-y", "-loglevel", "warning",
             "-i", str(video_only),
             "-i", str(voiceover_mp3),
-            "-af", "loudnorm=I=-14:TP=-1.5:LRA=8",
+            "-af", "loudnorm=I=-16:TP=-1.5:LRA=6",
             "-map", "0:v:0",
             "-map", "1:a:0",
             "-c:v", "copy",
@@ -341,6 +341,11 @@ def run_pipeline(
     reuse_audio: bool = False,
     allow_edge_fallback: bool = False,
 ) -> dict[str, Any]:
+    from preflight_check import run_preflight
+    pf = run_preflight(mode="generate", story_id=story_id)
+    if pf["status"] == "RED":
+        raise RuntimeError(f"PRE-FLIGHT RED: {'; '.join(pf['red_blockers'])}")
+
     sid = story_id or next_story_id()
     script_dir = SCRIPTS_DIR / sid
     audio_dir = AUDIO_DIR / sid

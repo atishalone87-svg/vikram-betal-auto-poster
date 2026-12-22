@@ -1,6 +1,6 @@
 """
 Single-Run Cloud Auto-Poster for Vikram Betal (post_one_cloud.py)
-Posts max 1 scheduled video/day at Indian Prime Time (19:00 IST) to YouTube, Instagram, and Facebook.
+Posts max 1 scheduled video/day at Indian Prime Time (19:00 IST) to Instagram and Facebook (and optionally YouTube unless --skip-youtube / SKIP_YOUTUBE=true).
 """
 
 import os
@@ -67,9 +67,30 @@ def write_status_md(rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", action="store_true", help="Post next scheduled video immediately ignoring IST time")
+    parser.add_argument(
+        "--skip-youtube",
+        action="store_true",
+        default=os.getenv("SKIP_YOUTUBE", "true").strip().lower() not in ("0", "false", "no"),
+        help="Stop/skip YouTube Shorts posting and only post to Instagram and Facebook (default: enabled)",
+    )
+    parser.add_argument(
+        "--enable-youtube",
+        action="store_true",
+        help="Re-enable YouTube Shorts posting for this run",
+    )
     args = parser.parse_args()
+    if args.enable_youtube:
+        args.skip_youtube = False
 
     ensure_secret_files()
+    from preflight_check import run_preflight
+    pf = run_preflight(mode="publish", skip_youtube=args.skip_youtube)
+    if pf["status"] == "RED":
+        print("[PRE-FLIGHT RED] Publishing blocked! Fix critical issues first:", flush=True)
+        for blocker in pf["red_blockers"]:
+            print(f"  - {blocker}", flush=True)
+        sys.exit(2)
+
     from publish import upload_youtube_short, upload_instagram_reel, upload_facebook_video
 
     if not STATUS_CSV.exists():
@@ -86,15 +107,23 @@ def main():
 
     # Guard: max 1 video/day
     for r in rows:
-        if r.get("scheduled_date") == today_str and (
-            r.get("youtube_status") == "POSTED" or r.get("instagram_status") == "POSTED"
-        ):
+        posted_today = (
+            r.get("instagram_status") == "POSTED"
+            or r.get("facebook_status") == "POSTED"
+            or (not args.skip_youtube and r.get("youtube_status") == "POSTED")
+        )
+        if r.get("scheduled_date") == today_str and posted_today:
             print(f"Already posted today ({today_str}). Skipping to respect 1/day limit.")
             return
 
     target = None
     for r in rows:
-        if r.get("youtube_status") == "SCHEDULED" or r.get("instagram_status") == "SCHEDULED":
+        has_pending = (
+            r.get("instagram_status") == "SCHEDULED"
+            or r.get("facebook_status") == "SCHEDULED"
+            or (not args.skip_youtube and r.get("youtube_status") == "SCHEDULED")
+        )
+        if has_pending:
             sched_dt = datetime.strptime(
                 f"{r['scheduled_date']} {r['scheduled_time_ist']}", "%Y-%m-%d %H:%M"
             ).replace(tzinfo=IST)
@@ -117,8 +146,12 @@ def main():
 
     print(f"Posting #{target['clip_id']}: {target['story_name']} ({target['part']})")
 
-    # 1. YouTube Shorts
-    if target.get("youtube_status") == "SCHEDULED":
+    # 1. YouTube Shorts (skipped when --skip-youtube / SKIP_YOUTUBE=true)
+    if args.skip_youtube:
+        print("[YouTube] Skipped (SKIP_YOUTUBE enabled — IG & FB only mode).")
+        if target.get("youtube_status") == "SCHEDULED":
+            target["youtube_status"] = "PAUSED"
+    elif target.get("youtube_status") == "SCHEDULED":
         try:
             yt_res = upload_youtube_short(
                 video_file,
