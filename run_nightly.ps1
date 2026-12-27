@@ -17,7 +17,7 @@ if ($LASTEXITCODE -eq 2) {
     exit 2
 }
 
-& python render_daily_reel.py --mode single --allow-edge-fallback 2>&1 | Tee-Object -FilePath $LogFile -Append
+& python render_daily_reel.py --visual-style golden --allow-edge-fallback 2>&1 | Tee-Object -FilePath $LogFile -Append
 if ($LASTEXITCODE -ne 0) {
     "[$(Get-Date -Format o)] ERROR: render_daily_reel.py exited with code $LASTEXITCODE" | Out-File -FilePath $LogFile -Append -Encoding utf8
     exit 1

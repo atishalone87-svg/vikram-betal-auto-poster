@@ -67,6 +67,33 @@ ITEMS = [
         "subtitle": "3 PREMI, PATI KAUN?",
         "out": THUMB_DIR / "thumb_06_story03_part1.png",
     },
+    {
+        "id": "07",
+        "video": EXPORT_DIR / "Story_03" / "part_02.mp4",
+        "seek": "30",
+        "badge": "PART - II",
+        "title": "CHITA SE LAUTI JAAN",
+        "subtitle": "VIKRAM KA NYAY",
+        "out": THUMB_DIR / "thumb_07_story03_part2.png",
+    },
+    {
+        "id": "08",
+        "video": EXPORT_DIR / "Story_04" / "part_01.mp4",
+        "seek": "35",
+        "badge": "PART - I",
+        "title": "RANI KA HAAR",
+        "subtitle": "BEGUNAH KO SAZA",
+        "out": THUMB_DIR / "thumb_08_story04_part1.png",
+    },
+    {
+        "id": "09",
+        "video": EXPORT_DIR / "Story_04" / "part_02.mp4",
+        "seek": "25",
+        "badge": "PART - II",
+        "title": "RANI KA HAAR",
+        "subtitle": "RAJA BADA PAAPI",
+        "out": THUMB_DIR / "thumb_09_story04_part2.png",
+    },
 ]
 
 

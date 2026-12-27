@@ -518,27 +518,22 @@ def _generate_story_via_gemini(used_keys: set[str], topic_hint: str = "") -> dic
         return None
 
     prompt = (
-        "Create ONE original, unhurried, Story-1-grade gripping 2-part Vikram-Betal Hindi moral dilemma story for vertical YouTube Shorts / Reels.\n"
+        "Create ONE original, high-retention, viral-paced (40-58s per part) 2-part Vikram-Betal Hindi moral dilemma story for vertical Instagram Reels / YouTube Shorts.\n"
         f"Already used story_keys (do NOT repeat these themes): {sorted(used_keys)}\n"
         + (f"Requested theme/topic: {topic_hint}\n" if topic_hint else "")
         + """
-STRICT RULES (Story-1 Katha Clarity Standard — NO rushed bullet summaries):
-1. Tell the story clearly step-by-step with atmosphere, named characters, spoken dialogue, clear dilemma rule, and emotional stakes:
-   - part_01: 14-17 lines (~230-285 Hindi words, ~90-120s).
-     * Line 1: intense curiosity hook question with high stakes.
-     * Line 2: Vikram carrying Betal in the dark night.
-     * Line 3: Betal introduces the mystery.
-     * Lines 4-13: Clear backstory, why characters are there, the exact rule/curse, and each character's action & spoken dialogue step by step, plus climax trigger.
-     * Line 14-15: BETAL asks the moral dilemma with 3 clear choices ending with '?' + "याद रख... जवाब जानते हुए चुप रहा, तो तेरे सिर के हज़ार टुकड़े!"
-     * Last line: NARRATOR asks viewers to comment 1, 2, or 3 for Part 2!
-   - part_02: 9-10 lines (~165-205 Hindi words, ~65-85s).
-     * Lines 1-2: BETAL recaps the riddle + 3 options ending with '?'.
-     * Line 3: NARRATOR introduces Vikram's calm verdict.
-     * Lines 4-7: VIKRAM evaluates EACH option step-by-step (who is innocent, who committed a minor fault, who is the true culprit + clear moral).
-     * Line 8: BETAL praises Vikram and escapes ("वाह विक्रम... मैं चला!").
-     * Line 9: NARRATOR describes Betal flying to the peepal tree.
-     * Line 10: NARRATOR teases the NEXT story + Follow CTA ("अगली कहानी के लिए अभी फ़ॉलो करें!").
-2. Spoken lines MUST be in natural Hindi Devanagari script (NO English bracket tags like [laughs] or <tags>).
+STRICT VIRAL RULES (40-58s Sweet Spot — High Retention & Comment Velocity):
+1. Tight, gripping, zero-filler storytelling with named characters, sharp conflict, and polarizing moral debate:
+   - part_01: 9-12 lines (~110-145 Hindi words, strictly 40-58s).
+     * Line 1 (0-3s Hook): Start IN MEDIAS RES with a shocking paradox, life-or-death stakes, or curiosity question. NEVER start with slow intros like "Ek samay ki baat hai" or "Amavasya ki kaali raat".
+     * Line 2 (Early Tease): Betal drops the premise + teases the 3-way choice early ("तीन लोग, एक असली गुनहगार — अंत में बताना तुम्हारा जवाब!").
+     * Lines 3-8: Fast, vivid backstory, the exact rule/curse, and each of the 3 characters' shocking action or dialogue.
+     * Lines 9-11: Climax + BETAL's 3-option moral dilemma ending with '?' + threat ("चुप रहा तो सिर के हज़ार टुकड़े!") + polarizing Comment CTA ("1, 2 या 3 — कमेंट में बताओ आप किसे सज़ा दोगे!").
+   - part_02: 6-8 lines (~80-115 Hindi words, strictly 35-50s).
+     * Line 1: BETAL's fast 1-line riddle recap + 3 options ending with '?'.
+     * Lines 2-5: VIKRAM's razor-sharp verdict evaluating each option + deep, shareable 1-line moral punchline.
+     * Lines 6-8: BETAL praises Vikram and escapes ("वाह विक्रम... मैं चला!") + Betal flies to peepal tree + Next Story Teaser + Follow CTA ("अगली कहानी के लिए अभी फ़ॉलो करें!").
+2. Spoken lines MUST be in natural Hindi Devanagari script (NO English bracket tags like [laughs] or <tags>). Write numbers as Hindi words when natural for TTS.
 3. Hinglish captions arrays (`captions_part1_hinglish` & `captions_part2_hinglish`) MUST match `part_01` & `part_02` 1-to-1 (exact same length!) with `*asterisks*` around 2-4 key dramatic words per line.
 4. `scene_theme` MUST be one of: "matka_full", "lion", "palace", "bhola", "scholars", "jungle".
 5. Include `options`: ["1. ...", "2. ...", "3. ..."] (short Roman Hinglish labels <= 26 chars each).
@@ -574,7 +569,7 @@ STRICT RULES (Story-1 Katha Clarity Standard — NO rushed bullet summaries):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=60) as res:
+        with urllib.request.urlopen(req, timeout=120) as res:
             resp = json.loads(res.read().decode("utf-8"))
         raw_txt = "".join(
             c.get("text", "")
