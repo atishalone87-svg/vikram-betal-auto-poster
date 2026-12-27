@@ -158,6 +158,56 @@ def _fetch_youtube_snapshot() -> dict[str, Any]:
         return {"ok": False, "error": str(exc)}
 
 
+def _fetch_meta_performance_snapshot(env_map: dict[str, str]) -> dict[str, Any]:
+    """Query Instagram & Facebook Graph API for recent Reels views, reach, likes, and comments."""
+    ig_id = env_map.get("IG_USER_ID", "").strip()
+    fb_id = env_map.get("FB_PAGE_ID", "").strip()
+    tok = env_map.get("IG_ACCESS_TOKEN", "").strip()
+    if not tok or (not ig_id and not fb_id):
+        return {"ok": False, "error": "Missing IG_ACCESS_TOKEN or IG_USER_ID/FB_PAGE_ID"}
+
+    ig_posts: list[dict[str, Any]] = []
+    fb_posts: list[dict[str, Any]] = []
+    try:
+        if ig_id:
+            r = requests.get(
+                f"https://graph.facebook.com/v21.0/{ig_id}/media",
+                params={"fields": "id,permalink,timestamp,like_count,comments_count", "limit": 5, "access_token": tok},
+                timeout=12,
+            ).json()
+            for m in r.get("data", []):
+                ins = requests.get(
+                    f"https://graph.facebook.com/v21.0/{m['id']}/insights",
+                    params={"metric": "views,reach,shares,saved", "access_token": tok},
+                    timeout=12,
+                ).json()
+                metrics = {x["name"]: x["values"][0]["value"] for x in ins.get("data", []) if x.get("values")}
+                ig_posts.append({
+                    "permalink": m.get("permalink"),
+                    "views": int(metrics.get("views", 0)),
+                    "reach": int(metrics.get("reach", 0)),
+                    "likes": int(m.get("like_count", 0)),
+                    "comments": int(m.get("comments_count", 0)),
+                    "shares": int(metrics.get("shares", 0)),
+                    "saved": int(metrics.get("saved", 0)),
+                })
+        if fb_id:
+            r_fb = requests.get(
+                f"https://graph.facebook.com/v21.0/{fb_id}/videos",
+                params={"fields": "id,permalink_url,views,comments.summary(true)", "limit": 5, "access_token": tok},
+                timeout=12,
+            ).json()
+            for v in r_fb.get("data", []):
+                fb_posts.append({
+                    "permalink": v.get("permalink_url"),
+                    "views": int(v.get("views", 0)),
+                    "comments": int(v.get("comments", {}).get("summary", {}).get("total_count", 0)),
+                })
+        return {"ok": True, "ig_posts": ig_posts, "fb_posts": fb_posts}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
 def run_preflight(
     mode: str = "generate",
     story_id: str | None = None,
@@ -173,8 +223,27 @@ def run_preflight(
     # 1, 2, 3: Channel health, latest performance, analytics scope
     if skip_youtube:
         checks["channel_health"] = {"status": "SKIPPED", "detail": "YouTube disabled (IG & FB only mode)"}
-        checks["latest_performance"] = {"status": "SKIPPED"}
-        checks["analytics_access"] = {"status": "SKIPPED"}
+        meta_snap = _fetch_meta_performance_snapshot(env_map)
+        if meta_snap.get("ok"):
+            ig_posts = meta_snap.get("ig_posts", [])
+            fb_posts = meta_snap.get("fb_posts", [])
+            total_ig_comments = sum(p["comments"] for p in ig_posts)
+            avg_ig_views = round(sum(p["views"] for p in ig_posts) / len(ig_posts), 1) if ig_posts else 0
+            if ig_posts and total_ig_comments == 0:
+                yellow_warnings.append(
+                    f"IG Performance Audit: 0 comments across last {len(ig_posts)} Reels (avg {avg_ig_views} views). "
+                    "Keep duration 40-58s, tease 1/2/3 riddle at 4-6s, and end with polarizing comment CTA."
+                )
+            checks["latest_performance"] = {
+                "status": "YELLOW" if (ig_posts and total_ig_comments == 0) else "GREEN",
+                "ig_avg_views": avg_ig_views,
+                "ig_total_comments": total_ig_comments,
+                "ig_recent": ig_posts,
+                "fb_recent": fb_posts,
+            }
+        else:
+            checks["latest_performance"] = {"status": "YELLOW", "detail": meta_snap.get("error")}
+        checks["analytics_access"] = {"status": "GREEN", "source": "Meta Graph API v21.0 (IG/FB Insights)"}
     else:
         yt = _fetch_youtube_snapshot()
         if not yt.get("ok"):
