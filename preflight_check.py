@@ -228,16 +228,30 @@ def run_preflight(
             ig_posts = meta_snap.get("ig_posts", [])
             fb_posts = meta_snap.get("fb_posts", [])
             total_ig_comments = sum(p["comments"] for p in ig_posts)
+            total_ig_shares = sum(p["shares"] for p in ig_posts)
+            total_ig_saves = sum(p["saved"] for p in ig_posts)
             avg_ig_views = round(sum(p["views"] for p in ig_posts) / len(ig_posts), 1) if ig_posts else 0
+            avg_fb_views = round(sum(p["views"] for p in fb_posts) / len(fb_posts), 1) if fb_posts else 0
+            total_fb_comments = sum(p["comments"] for p in fb_posts)
+
             if ig_posts and total_ig_comments == 0:
                 yellow_warnings.append(
-                    f"IG Performance Audit: 0 comments across last {len(ig_posts)} Reels (avg {avg_ig_views} views). "
-                    "Keep duration 40-58s, tease 1/2/3 riddle at 4-6s, and end with polarizing comment CTA."
+                    f"IG Audit ({len(ig_posts)} Reels): avg {avg_ig_views} views, {total_ig_shares} shares, {total_ig_saves} saves, 0 comments. "
+                    "Single Biggest Fix: Keep 40-58s, tease 1/2/3 riddle at 4-6s, end with polarizing comment CTA."
+                )
+            if fb_posts and avg_fb_views < 10:
+                yellow_warnings.append(
+                    f"FB Audit ({len(fb_posts)} Reels): avg {avg_fb_views} views, {total_fb_comments} comments. "
+                    "Pin a 1/2/3 poll comment immediately after posting and share to FB Story/Groups."
                 )
             checks["latest_performance"] = {
-                "status": "YELLOW" if (ig_posts and total_ig_comments == 0) else "GREEN",
+                "status": "YELLOW" if ((ig_posts and total_ig_comments == 0) or (fb_posts and avg_fb_views < 10)) else "GREEN",
                 "ig_avg_views": avg_ig_views,
                 "ig_total_comments": total_ig_comments,
+                "ig_total_shares": total_ig_shares,
+                "ig_total_saves": total_ig_saves,
+                "fb_avg_views": avg_fb_views,
+                "fb_total_comments": total_fb_comments,
                 "ig_recent": ig_posts,
                 "fb_recent": fb_posts,
             }
